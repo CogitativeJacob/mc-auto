@@ -1,0 +1,2 @@
+INSERT INTO AuthTokens (token_id, user_id, token_hash, expiration_date)
+VALUES (gen_random_uuid(), {{ user_id }}, '{{ token_hash }}', NOW() + INTERVAL '1 day')

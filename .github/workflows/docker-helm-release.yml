@@ -1,0 +1,73 @@
+# Testing workflow again
+name: Release (Docker + Helm)
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    env:
+      REGISTRY: ghcr.io
+      OWNER: ${{ github.repository_owner }}
+      REPO:  ${{ github.event.repository.name }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Derive version
+        id: ver
+        run: |
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ./mc-auto-api
+          push: true
+          tags: |
+            ghcr.io/cogitativejacob/${{ env.REPO }}:${{ steps.ver.outputs.VERSION }}
+          provenance: false
+
+      # Optional: capture immutable image digest for pinning in the chart
+      - name: Save digest
+        run: echo "DIGEST=${{ steps.build.outputs.digest }}" >> $GITHUB_ENV
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.14.4
+
+      - name: Helm login to GHCR (OCI)
+        run: echo ${{ secrets.GITHUB_TOKEN }} | helm registry login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      # Package the chart with appVersion = Docker tag
+      # (keep chart version independent, or set --version too if you want them equal)
+      - name: Package chart
+        run: |
+          helm package ./kubernetes/mc-auto-helm \
+            --app-version "${{ steps.ver.outputs.VERSION }}" \
+            --destination ./_packages
+
+      # (Optional) If you want to bake the digest into values:
+      #   create a small override file and re-package or publish it alongside
+      #   echo -e "image:\n  digest: \"${DIGEST#sha256:}\"" > ./_packages/values-digest.yaml
+
+      - name: Push chart to GHCR (OCI)
+        run: |
+          FILE=$(ls ./_packages/*.tgz)
+          helm push "$FILE" oci://ghcr.io/cogitativejacob/${{ env.REPO }}

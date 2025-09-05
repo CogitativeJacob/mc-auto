@@ -1,0 +1,8 @@
+*.env
+*stupiddockeratm10
+*old_templates
+*venv
+*__pycache__
+*kube.yaml
+*deployments
+*logs

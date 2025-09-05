@@ -1,0 +1,167 @@
+resources:
+  requests:
+    memory: {{ memory }}
+    cpu: {{ cpu }}
+  limits:
+    memory: {{ memory_limits }}
+
+
+# I want to do rollingupdate here so that if they edit the server it doesn't
+# destroy all the files and reload lol
+strategyType: RollingUpdate
+
+livenessProbe:
+  command:
+    - mc-health
+  initialDelaySeconds: 200
+  periodSeconds: 30
+  failureThreshold: 20
+  successThreshold: 1
+  timeoutSeconds: 1
+readinessProbe:
+  command:
+    - mc-health
+  initialDelaySeconds: 200
+  periodSeconds: 30
+  failureThreshold: 20
+  successThreshold: 1
+  timeoutSeconds: 1
+startupProbe:
+  command:
+    - mc-health
+  enabled: false
+  failureThreshold: 30
+  periodSeconds: 10
+
+securityContext:
+  readOnlyRootFilesystem: false
+
+minecraftServer:
+  
+  # This must be overridden, since we can't accept this for the user.
+  eula: "TRUE"
+  # One of: LATEST, SNAPSHOT, or a specific version (ie: "1.7.9").
+  version: "LATEST"
+  ## The type of Minecraft server to run, check for related settings below
+  ## Common types: "VANILLA", "FABRIC", "FORGE", "SPIGOT", "BUKKIT", "PAPER",
+  ## "FTBA", "SPONGEVANILLA", "AUTO_CURSEFORGE"
+  ## ref: https://docker-minecraft-server.readthedocs.io/en/latest/types-and-platforms
+  type: {{ serverType }}
+  # If type is set to FORGE, this sets the version; this is ignored if forgeInstallerUrl is set
+  forgeVersion: "LATEST"
+  # If type is set to FORGE, this sets the URL to download the Forge installer
+  difficulty: {{ serverDifficulty }}
+  # One of: creative, survival, adventure, spectator
+  gameMode: {{ serverGamemode }}
+  # Message of the Day
+  motd: {{ serverMotd }}
+  # force re-download of server file
+  forceReDownload: false
+  # If set, the modpack at this URL will be downloaded at startup
+  downloadModpackUrl:
+  # If true, old versions of downloaded mods will be replaced with new ones from downloadModpackUrl
+  removeOldMods: false
+  memory: {{ minecraft_server_memory }}
+  # General JVM options to be passed to the Minecraft server invocation
+  # jvmOpts: "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=60"
+  
+
+  # Options like -X that need to proceed general JVM options
+  jvmXXOpts: ""
+  overrideServerProperties: default
+  # DEPRECATED: use top-level rconServiceAnnotations instead
+  serviceAnnotations: {}
+  serviceType: NodePort
+  ## Set the port used if the serviceType is NodePort
+  nodePort: {{ nodeport }}
+  # Set the external port of the service, usefull when using the LoadBalancer service type
+  servicePort: 25565
+  clusterIP:
+
+  # List with URLs and paths to jar files, additionally may be a directory with jars
+  # This works for both mods and plugins depending on server type
+  modUrls:
+    - "https://cdn.modrinth.com/data/fALzjamp/versions/LuFhm4eU/Chunky-NeoForge-1.4.23.jar"
+    - "https://cdn.modrinth.com/data/s86X568j/versions/Pj0tqKnE/ChunkyBorder-1.2.18.jar"
+    - "https://cdn.modrinth.com/data/s86X568j/versions/asaBBItO/ChunkyBorder-Bukkit-1.2.23.jar"
+    - "https://cdn.modrinth.com/data/fALzjamp/versions/P3y2MXnd/Chunky-Bukkit-1.4.40.jar"
+
+  pluginUrls: []
+
+  # Config for AUTO_CURSEFORGE server type
+  autoCurseForge:
+    # CurseForge API key obtained from developer console
+    apiKey:
+      key: "{{ curseforge_api_key }}"
+      existingSecret: ""
+      secretKey: cf-api-key
+    # Link to modpack in general or a specific file
+    # NOTE: In case of specific file - do not point at server file
+    pageUrl: "{{ serverModLink }}"
+    # Unique id of modpack, can be used instead of url
+    slug: ""
+    # Id used to specify which exact modpack file needs to be downloaded
+    # NOTE: Do not use server file id
+    fileId: ""
+    # Less restrictive way of specifying modpack version, uses substring match
+    filenameMatcher: ""
+    # List of project slugs or IDs to be excluded from modpack, useful if mod is incorrectly marked as server side
+    excludeMods: []
+    # List of project slugs or IDs to be included in modpack, useful if mod is incorrectly marked as client side only
+    includeMods: []
+    # Path to file with rules for including and excluding mods. If null - use bundled file, if empty - disable it
+    excludeIncludeFile: null
+    # Reevaluate exclude and include rules
+    forceSynchronize: false
+    # Can be set to either WORLD_FILE or OVERRIDES to specify where to get LEVEL
+    setLevelFrom: ""
+    # Sets limit to how many mods can be downloaded in parallel
+    parallelDownloads: 4
+    # Set to skip files in modpack "overrides" folder that would replace existing files
+    # NOTE: World data is always skipped if present
+    overridesSkipExisting: false
+
+  rcon:
+    # If you enable this, make SURE to change your password below.
+    enabled: true
+    # By default, the container will generate a random password at startup
+    # to ensure internal RCON tooling, including a backup container,
+    # can be used, but the password is secure.
+    withGeneratedPassword: false
+    port: 25575
+    password: {{ rcon_password }}
+    existingSecret:
+    secretKey:
+    serviceType: ClusterIP
+    ## Set the external port if the rcon serviceType is NodePort
+    nodePort:
+    clusterIP:
+    loadBalancerClass:
+    loadBalancerIP:
+    # loadBalancerSourceRanges: []
+    ## Set the externalTrafficPolicy in the Service to either Cluster or Local
+    # externalTrafficPolicy: Cluster
+
+persistence:
+  labels: {}
+  annotations: {}
+  ## specify an alternative volume to be mounted to /data instead of datadir.
+  # altDataVolumeName: ""
+  ## minecraft data Persistent Volume Storage Class
+  ## If defined, storageClassName: <storageClass>
+  ## If set to "-", storageClassName: "", which disables dynamic provisioning
+  ## If undefined (the default) or set to null, no storageClassName spec is
+  ##   set, choosing the default provisioner.  (gp2 on AWS, standard on
+  ##   GKE, AWS & OpenStack)
+  ##
+  storageClass: "local-path"
+  dataDir:
+    # Set this to false if you don't care to persist state between restarts.
+    enabled: true
+    Size: {{ pvc_size }}
+    accessModes:
+      - ReadWriteOnce
+    # existingClaim: nil
+    ## specify a subpath in the volume where the data is. Useful when sharing volumes with other apps.
+    # subPath: /path/to/dataDir
+

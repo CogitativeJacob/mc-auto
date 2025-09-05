@@ -1,0 +1,41 @@
+image:
+  repository: atmoz/sftp
+  tag: alpine
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+fullnameOverride: ""
+
+service:
+  enabled: true
+  type: ClusterIP
+  port: 22
+
+sftpConfig:
+  username: {{ sftp_release_name }}
+  password: {{ sftp_password }}
+  encrypted: false
+  uid: "1001"
+  gid: "3000"
+  hostKeys: {}
+  authorizedKeys: {}
+
+persistentVolume:
+  enabled: false
+  annotations: {}
+  accessModes:
+    - ReadWriteOnce
+  existingClaim: "{{ pvc_claim_name }}"
+  size: 20Gi
+  # storageClass: "-"
+  subPath: ""
+
+minecraftPVC: "{{ pvc_claim_name }}"
+
+affinity:
+  podAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      - labelSelector:
+          matchLabels:
+            app: {{ minecraft_release_name }}
+        topologyKey: "kubernetes.io/hostname"

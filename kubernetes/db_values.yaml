@@ -1,0 +1,28 @@
+auth:
+  postgresPassword: password
+  username: admin
+  password: password
+  database: minecraftsaas
+
+primary:
+  persistence:
+    enabled: true
+    size: 10Gi
+    storageClass: "local-path"
+    accessModes:
+      - ReadWriteOnce
+
+metrics:
+  enabled: true
+
+resources:
+  requests:
+    memory: 512Mi
+    cpu: 250m
+  limits:
+    memory: 1Gi
+    cpu: 500m
+
+# I think it's automatically exposed
+# Deploy with releasename mc-db
+# Namespace admin-ns

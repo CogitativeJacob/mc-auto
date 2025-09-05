@@ -1,0 +1,16 @@
+secrets/
+venv/
+.vscode/
+tls/
+dumb.json
+*-mc-server.yaml
+*-cf-secret.yaml
+stupiddocker*
+rcon*.yaml
+*.env
+frp_0.63*
+*__pycache__
+kube.yaml
+temp/
+logs/
+deployments/
